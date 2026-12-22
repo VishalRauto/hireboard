@@ -96,6 +96,17 @@ const Login = () => {
               Create one
             </Link>
           </p>
+
+          <p className="text-center text-xs text-gray-600 mt-2">
+            {/* TODO: forgot password flow */}
+            <button
+              type="button"
+              onClick={() => toast('Password reset coming soon!', { icon: '🔧' })}
+              className="hover:text-gray-400 transition-colors"
+            >
+              Forgot password?
+            </button>
+          </p>
         </div>
       </div>
     </div>

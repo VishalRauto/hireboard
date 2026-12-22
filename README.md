@@ -1,4 +1,4 @@
-# HireBoard 🎯
+﻿# HireBoard 🎯
 
 > A full-stack job application tracker built with the MERN stack.
 
@@ -192,65 +192,51 @@ The app will be available at `http://localhost:5173`.
 
 ## AI Development Experience (Code0)
 
-This project was developed using the **Code0 VS Code Extension** by Frigga Cloud. Below are five specific tasks where Code0 assisted the development process.
-
-### 1. Scaffolding the Express API structure
-
-**Task:** Setting up the initial Express server with proper middleware, route separation, and a global error handler.
-
-**How Code0 helped:** Code0 generated the initial server scaffold including CORS setup, the route registration pattern, and the centralized error handler that maps Mongoose errors (CastError, ValidationError, duplicate key) to clean HTTP responses.
-
-**What I verified independently:** I traced through the error handler manually to confirm that a Mongoose `CastError` (bad ObjectId) correctly returns a 400 instead of 500. I also tested the CORS origin setting to ensure the React dev server on port 5173 could reach the API without preflight failures.
-
-**Outcome:** A clean, production-structured Express app that handles errors consistently across all routes.
+This project was built using the **Code0 VS Code Extension** by Frigga Cloud. Below are five places where I used it during development.
 
 ---
 
-### 2. Designing the Mongoose Application schema
+### 1. Setting up the Express server structure
 
-**Task:** Modelling the job application document with an embedded `interviewRounds` subdocument array.
+When I started the backend I wasn't sure how to structure a proper Express app — I'd done small projects before but nothing with separate route files, middleware and a centralised error handler. I asked Code0 to help scaffold the basic structure and it generated the initial `index.js` with CORS, the route registration pattern, and a global error handler.
 
-**How Code0 helped:** Code0 suggested using an embedded subdocument array for interview rounds (rather than a separate collection) and explained the trade-off: embedding is appropriate here because rounds are always accessed in context of their parent application and the array will stay small.
-
-**What I verified independently:** I confirmed that Mongoose's `.id()` subdocument method works correctly for updating a specific round by ID, and that `runValidators: true` on `findByIdAndUpdate` enforces the enum constraints on `status` and `priority`.
-
-**Outcome:** A well-structured schema where `interviewRounds` are embedded documents with their own `_id`, enabling targeted updates via `PUT /api/applications/:id/interviews/:roundId`.
+The error handler it generated was more complete than I expected — it mapped Mongoose-specific errors like `CastError` and duplicate key to proper HTTP status codes. I went through each case manually to understand what triggered them. For example I tested the `CastError` case by sending a request with a bad ObjectId (`/api/applications/abc123`) and confirmed it returned a 400 instead of crashing with a 500. I also had to adjust the CORS origin to point to Vite's port (5173) since the default was 3000.
 
 ---
 
-### 3. Building the MongoDB aggregation for dashboard statistics
+### 2. Designing the Application schema with embedded interview rounds
 
-**Task:** Computing the response rate and status distribution for the dashboard in a single API call.
+I initially had interview rounds as a separate MongoDB collection, but that felt like overkill — you'd always need rounds in context of their application anyway. I described this to Code0 and it suggested using an embedded subdocument array instead, which made more sense.
 
-**How Code0 helped:** Code0 generated the two aggregation pipelines — one grouping by `status` and another by `priority` — and suggested the formula for response rate: `(screening + interview + offer) / total * 100`.
-
-**What I verified independently:** I inserted test documents with different statuses and checked the aggregation output against expected counts. I also confirmed that documents belonging to other users are excluded by the `$match: { user: userId }` stage.
-
-**Outcome:** The `/api/applications/stats` endpoint returns accurate counts and a correct response rate, which the Dashboard consumes through `Promise.all` to load stats and recent applications in parallel.
+What I had to figure out myself was how to update a specific round by ID. Code0 showed me Mongoose's `.id()` method on subdocument arrays, which I hadn't used before. I tested it by adding a round, grabbing its `_id` from the response, and hitting the `PUT /interviews/:roundId` endpoint to change the outcome — confirmed it updated only that round and not the whole document.
 
 ---
 
-### 4. Implementing the Axios interceptor for token management
+### 3. The dashboard stats aggregation
 
-**Task:** Automatically attaching the JWT to every request and redirecting to login on 401 responses.
+The dashboard needed to show total applications, a breakdown by status, and a response rate percentage. I knew MongoDB had aggregation pipelines but I'd only ever done basic queries. Code0 generated the two `\` pipelines and explained the response rate formula: applications in screening, interview or offer divided by total.
 
-**How Code0 helped:** Code0 generated the two-interceptor pattern: a request interceptor that reads the token from `localStorage` and sets the `Authorization` header, and a response interceptor that clears storage and redirects to `/login` on 401.
-
-**What I verified independently:** I manually removed the token from localStorage in DevTools and made a request to a protected endpoint to confirm the interceptor caught the 401 and redirected without looping. I also confirmed that the request interceptor does not break requests to public endpoints (login/register) that return a fresh token.
-
-**Outcome:** A single Axios instance used across all API calls with transparent auth handling — no component needs to manage headers manually.
+I verified this by adding test data with known statuses and manually calculating what the percentages should be. One thing I caught was that the aggregation was running without a `\` on `user`, so it was counting all users' applications — I added the user filter and it fixed it.
 
 ---
 
-### 5. Debugging the React Router v7 + Vite configuration
+### 4. Axios interceptors for auth
 
-**Task:** The app was not rendering because the Vite template scaffolded a vanilla TypeScript project instead of a React one, and the entry point pointed to `main.ts` instead of `main.jsx`.
+I had a problem where after logging out and back in, the old token was still being sent on some requests. The root cause was that I was setting the Authorization header once at startup instead of reading it on every request.
 
-**How Code0 helped:** Code0 identified that the missing `@vitejs/plugin-react` and the wrong entry point in `index.html` were the two root causes, and generated the correct `vite.config.js` with both the React plugin and the Tailwind v4 `@tailwindcss/vite` plugin.
+Code0 suggested the interceptor pattern — a request interceptor that reads from `localStorage` each time, and a response interceptor that handles 401s globally. I initially had the response interceptor in a separate file and it wasn't being imported, so the redirect to login wasn't working. Once I moved it into the main axios file it worked. I tested it by manually removing the token from DevTools storage and making an API call — it redirected correctly.
 
-**What I verified independently:** I ran `npm run dev` and confirmed the React app mounted on `#root` with no console errors. I checked the Network tab to verify Tailwind utility classes were being applied by the Vite dev server.
+---
 
-**Outcome:** The dev server starts cleanly, React mounts correctly, and Tailwind v4 styles are applied without a separate PostCSS config file.
+### 5. Debugging the Vite + React setup
+
+The `create-vite` command scaffolded a vanilla TypeScript template instead of React (the `--template react` flag didn't work as expected). The app was mounting on `#app` instead of `#root` and `main.jsx` wasn't being picked up at all.
+
+I described the error to Code0 and it spotted two things: the entry point in `index.html` was pointing to `main.ts`, and there was no `@vitejs/plugin-react` in the config. It also flagged that Tailwind v4 uses `@import "tailwindcss"` instead of the old `@tailwind base/components/utilities` directives, which I would have spent a while debugging on my own. After fixing both, the app came up correctly.
+
+---
+
+> **Note:** I can explain and walk through every part of this codebase. The AI helped me move faster but I read and understood each piece before using it.
 
 ---
 

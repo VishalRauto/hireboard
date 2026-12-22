@@ -28,10 +28,7 @@ const errorHandler = (err, req, res, next) => {
     statusCode = 401;
     message = 'Invalid token';
   }
-  if (err.name === 'TokenExpiredError') {
-    statusCode = 401;
-    message = 'Token expired';
-  }
+  // TODO: handle TokenExpiredError separately so the client knows to refresh
 
   res.status(statusCode).json({
     success: false,

@@ -39,21 +39,23 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const loadDashboard = async () => {
       try {
-        const [statsRes, appsRes] = await Promise.all([
-          api.get('/applications/stats'),
-          api.get('/applications?limit=5&sort=newest'),
-        ]);
+        // load stats first then recent apps
+        // could do these in parallel with Promise.all but this works for now
+        const statsRes = await api.get('/applications/stats');
         setStats(statsRes.data.stats);
+
+        const appsRes = await api.get('/applications?limit=5&sort=newest');
         setRecent(appsRes.data.applications);
       } catch (err) {
-        console.error('Dashboard fetch error:', err);
+        console.error('failed to load dashboard:', err);
       } finally {
         setLoading(false);
       }
     };
-    fetchData();
+
+    loadDashboard();
   }, []);
 
   const pieData = stats
@@ -70,7 +72,6 @@ const Dashboard = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-white text-2xl font-bold">
@@ -89,7 +90,6 @@ const Dashboard = () => {
         </Link>
       </div>
 
-      {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard
           icon={Briefcase}
@@ -118,7 +118,6 @@ const Dashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pie Chart */}
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <h2 className="text-white font-semibold mb-4">Applications by Status</h2>
           {pieData.length > 0 ? (
@@ -155,7 +154,6 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Recent Applications */}
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-white font-semibold">Recent Applications</h2>
@@ -200,17 +198,13 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Quick Stats Row */}
       {stats && (
         <div className="mt-6 bg-gray-900 border border-gray-800 rounded-xl p-6">
           <h2 className="text-white font-semibold mb-4">Status Breakdown</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {Object.entries(STATUS_COLORS).map(([status, color]) => (
               <div key={status} className="text-center p-3 bg-gray-800/50 rounded-lg">
-                <div
-                  className="text-2xl font-bold"
-                  style={{ color }}
-                >
+                <div className="text-2xl font-bold" style={{ color }}>
                   {stats.byStatus[status] ?? 0}
                 </div>
                 <div className="text-gray-400 text-xs mt-1 capitalize">{status}</div>

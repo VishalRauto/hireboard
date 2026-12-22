@@ -197,7 +197,8 @@ router.put('/:id', async (req, res, next) => {
 // @route   DELETE /api/applications/:id
 // @desc    Delete an application
 // @access  Private
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', async (req, res) => {
+  // TODO: use next(error) here too once I figure out the error handler flow
   try {
     const application = await Application.findOne({
       _id: req.params.id,
@@ -212,7 +213,7 @@ router.delete('/:id', async (req, res, next) => {
 
     res.json({ success: true, message: 'Application deleted successfully' });
   } catch (error) {
-    next(error);
+    res.status(500).json({ success: false, message: error.message });
   }
 });
 

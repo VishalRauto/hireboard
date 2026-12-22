@@ -96,6 +96,9 @@ const Register = () => {
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              {form.password.length > 0 && form.password.length < 6 && (
+                <p className="text-red-400 text-xs mt-1">Too short — needs at least 6 characters</p>
+              )}
             </div>
 
             <div>

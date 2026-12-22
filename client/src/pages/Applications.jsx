@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
@@ -22,7 +22,16 @@ const Applications = () => {
   const [pagination, setPagination] = useState({ total: 0, pages: 1 });
   const [deleteConfirm, setDeleteConfirm] = useState(null);
 
-  const fetchApplications = useCallback(async () => {
+  // refetch whenever filters/page change
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchApplications();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, status, priority, sort, page]);
+
+  const fetchApplications = async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page, limit: 10, sort });
@@ -38,12 +47,7 @@ const Applications = () => {
     } finally {
       setLoading(false);
     }
-  }, [search, status, priority, sort, page]);
-
-  useEffect(() => {
-    const timer = setTimeout(fetchApplications, 300);
-    return () => clearTimeout(timer);
-  }, [fetchApplications]);
+  };
 
   const handleDelete = async (id) => {
     try {
@@ -52,18 +56,12 @@ const Applications = () => {
       setDeleteConfirm(null);
       fetchApplications();
     } catch (err) {
-      toast.error('Failed to delete application');
+      toast.error('Could not delete, try again');
     }
-  };
-
-  const handleSearchChange = (e) => {
-    setSearch(e.target.value);
-    setPage(1);
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-white text-2xl font-bold">Applications</h1>
@@ -78,22 +76,19 @@ const Applications = () => {
         </Link>
       </div>
 
-      {/* Filters */}
       <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-6 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
-          {/* Search */}
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               placeholder="Search company, role, location..."
               value={search}
-              onChange={handleSearchChange}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg pl-9 pr-4 py-2 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
 
-          {/* Sort */}
           <select
             value={sort}
             onChange={(e) => { setSort(e.target.value); setPage(1); }}
@@ -106,7 +101,6 @@ const Applications = () => {
           </select>
         </div>
 
-        {/* Status & Priority filters */}
         <div className="flex flex-wrap gap-2">
           <div className="flex items-center gap-1.5">
             <Filter size={14} className="text-gray-400" />
@@ -143,7 +137,6 @@ const Applications = () => {
         </div>
       </div>
 
-      {/* Table */}
       <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
@@ -238,7 +231,6 @@ const Applications = () => {
         )}
       </div>
 
-      {/* Pagination */}
       {pagination.pages > 1 && (
         <div className="flex items-center justify-between mt-4">
           <p className="text-gray-400 text-sm">
