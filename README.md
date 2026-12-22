@@ -256,7 +256,20 @@ This project was developed using the **Code0 VS Code Extension** by Frigga Cloud
 
 ## Screenshots
 
-> Add screenshots of the Dashboard, Applications list, and Application detail page here after running the app.
+### Login
+![Login](screenshots/01-login.png)
+
+### Dashboard
+![Dashboard](screenshots/03-dashboard.png)
+
+### Applications List
+![Applications](screenshots/04-applications.png)
+
+### Application Detail (with Interview Rounds)
+![Application Detail](screenshots/06-application-detail.png)
+
+### Add Application
+![Add Application](screenshots/05-add-application.png)
 
 ---
 
